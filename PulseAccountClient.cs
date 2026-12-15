@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -139,6 +140,13 @@ public partial class PulseAccountClient
 
         var responseBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
 
+        if (resp.StatusCode == HttpStatusCode.Conflict)
+        {
+            // The server already has this session finished; retrying can never succeed and would block the queue.
+            logger.Warn("PlayLog: session start already recorded for clientSessionId=" + dto.ClientSessionId + ": " + responseBody);
+            return;
+        }
+
         if (!resp.IsSuccessStatusCode)
         {
             logger.Error("PlayLog: session start backend responded with " + resp.StatusCode + ": " + responseBody);
@@ -172,6 +180,13 @@ public partial class PulseAccountClient
         }
 
         var responseBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+        if (resp.StatusCode == HttpStatusCode.Conflict)
+        {
+            // The server already stopped this session; retrying can never succeed and would block the queue.
+            logger.Warn("PlayLog: session stop already recorded for clientSessionId=" + dto.ClientSessionId + ": " + responseBody);
+            return;
+        }
 
         if (!resp.IsSuccessStatusCode)
         {
